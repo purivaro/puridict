@@ -4,6 +4,7 @@ import 'package:puridict/models/dictionary_entry.dart';
 import 'package:puridict/services/dhatu_base_service.dart';
 import 'package:puridict/services/dictionary_service.dart';
 import 'package:puridict/widgets/dhatu_base_sections.dart';
+import 'package:puridict/widgets/report_sheet.dart';
 
 class DictionaryCard extends StatefulWidget {
   final DictionaryEntry entry;
@@ -625,6 +626,21 @@ class _DictionaryCardState extends State<DictionaryCard> {
       ));
       out.add(const SizedBox(height: 12));
     }
+
+    // แจ้งคำผิด → บอทตรวจกับหนังสือแล้วแก้ข้อมูลให้ (ต้องต่อเน็ต)
+    out.add(Align(
+      alignment: Alignment.centerRight,
+      child: OutlinedButton.icon(
+        key: const Key('report-open'),
+        onPressed: () => ReportSheet.show(context, entry),
+        icon: const Icon(Icons.flag_outlined, size: 16),
+        label: const Text('แจ้งคำผิด'),
+        style: OutlinedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          shape: const StadiumBorder(),
+        ),
+      ),
+    ));
 
     return out;
   }
