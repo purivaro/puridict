@@ -85,6 +85,7 @@ void main() {
     expect(find.text('วิธีทำตัว ตามขั้นตอน'), findsOneWidget);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsOneWidget);
     expect(find.text('แปลงที่สุดธาตุ'), findsOneWidget);
+    expect(find.byKey(const Key('report-open')), findsOneWidget);   // ปุ่มแจ้งคำผิดท้ายรายละเอียด
     final g = Platform.environment['DB_GOLDEN'];
     if (g != null) await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$g-gacchati.png'));
     await tester.ensureVisible(find.text('คมิตา').first);
