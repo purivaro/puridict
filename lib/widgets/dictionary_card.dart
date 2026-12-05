@@ -7,12 +7,15 @@ class DictionaryCard extends StatefulWidget {
   final DictionaryEntry entry;
   final bool isTopResult;
   final double fontSize;
+  /// จำนวนข้อความหมายของหัวคำนี้ในผลค้น (หนังสือแยกเลข ๑ ๒ …) · 0 = ไม่ติดเลข
+  final int homonymTotal;
 
   const DictionaryCard({
     Key? key,
     required this.entry,
     this.isTopResult = false,
     required this.fontSize,
+    this.homonymTotal = 0,
   }) : super(key: key);
 
   @override
@@ -92,6 +95,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fs = widget.fontSize;
     final hasAnyDetail = _hasAnyDetail(entry);
+    final showHomonym = widget.homonymTotal > 1 && entry.homonymIndex != null;
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).primaryColor;
@@ -166,16 +170,27 @@ class _DictionaryCardState extends State<DictionaryCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        entry.headword,
-                        style: TextStyle(
-                          fontSize: (fs + 0.4) * 18,
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : Theme.of(context).primaryColor,
-                          height: 1.2,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.headword,
+                              style: TextStyle(
+                                fontSize: (fs + 0.4) * 18,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? Colors.white
+                                    : Theme.of(context).primaryColor,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          if (showHomonym) ...[
+                            const SizedBox(width: 5),
+                            _homonymBadge(context, isDark, fs),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -207,7 +222,9 @@ class _DictionaryCardState extends State<DictionaryCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ความหมาย',
+                    showHomonym
+                        ? 'ความหมาย · ข้อ ${_thaiNum(entry.homonymIndex!)} จาก ${_thaiNum(widget.homonymTotal)} ความหมาย'
+                        : 'ความหมาย',
                     style: TextStyle(
                       fontSize: 11,
                       letterSpacing: 0.5,
@@ -300,6 +317,41 @@ class _DictionaryCardState extends State<DictionaryCard> {
   }
 
   // ─── Header chips ───────────────────────────────────────────
+
+  static String _thaiNum(int n) => n
+      .toString()
+      .split('')
+      .map((d) => '๐๑๒๓๔๕๖๗๘๙'[int.parse(d)])
+      .join();
+
+  /// วงกลมเลขข้อความหมาย (เลขไทย) ท้ายหัวคำ — แบบเดียวกับเว็บ
+  Widget _homonymBadge(BuildContext context, bool isDark, double fs) {
+    final bg = isDark ? const Color(0xFFBAC3FF) : Theme.of(context).primaryColor;
+    final fg = isDark ? const Color(0xFF00105C) : Colors.white;
+    return Tooltip(
+      message: 'ความหมายที่ ${_thaiNum(widget.entry.homonymIndex!)} '
+          'จาก ${_thaiNum(widget.homonymTotal)} ความหมาย',
+      child: Container(
+        constraints: BoxConstraints(minWidth: fs * 22),
+        height: fs * 22,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          _thaiNum(widget.entry.homonymIndex!),
+          style: TextStyle(
+            color: fg,
+            fontSize: fs * 13,
+            fontWeight: FontWeight.bold,
+            height: 1,
+          ),
+        ),
+      ),
+    );
+  }
 
   List<Widget> _headerChips(BuildContext context, DictionaryEntry entry) {
     final chips = <Widget>[];
