@@ -33,8 +33,8 @@ class DictionaryService extends ChangeNotifier {
     key: 'combined',
     assetPath: 'assets/data/combined.sqlite.gz',
     fileName: 'combined.sqlite',
-    assetVersion: 9,
-    assetDate: '2026.09.24.2',
+    assetVersion: 10,
+    assetDate: '2026.12.05',
     probeSql: 'SELECT count(*) FROM (SELECT 1 FROM entries LIMIT 1)',
     lazy: false,
   );
@@ -46,8 +46,8 @@ class DictionaryService extends ChangeNotifier {
     key: 'forms',
     assetPath: 'assets/data/forms.sqlite.gz',
     fileName: 'forms.sqlite',
-    assetVersion: 4,
-    assetDate: '2026.08.22',
+    assetVersion: 5,
+    assetDate: '2026.12.05',
     probeSql: 'SELECT count(*) FROM (SELECT 1 FROM forms LIMIT 1)',
     lazy: true,
   );
