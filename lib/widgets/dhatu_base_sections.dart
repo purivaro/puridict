@@ -144,10 +144,9 @@ class DhatuBaseSections {
 
   // ─── ฐานกิริยา · หมวดธาตุ ───────────────────────────────────
 
-  /// [wordPaccaya] = ปัจจัยของคำที่กำลังดู (จากโครงสร้างคำ) — ใช้เลือกบรรทัดฐานที่ตรงกับคำนี้
+  /// ฐานที่ได้มาเซิร์ฟเวอร์เลือกให้ตรงกับปัจจัยของคำแล้ว (DhatuBaseService ส่ง paccaya ไป)
   static Widget baseBody(BuildContext context, Map<String, dynamic> b, double fs,
-      bool isDark, void Function(String word) onSearch,
-      {List<String> wordPaccaya = const []}) {
+      bool isDark, void Function(String word) onSearch) {
     final eqColor = isDark ? const Color(0xFF5EEAD4) : baseAccent;
     final pacColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
     final head = _ganaHead[_s(b['gana'])] ?? '';
@@ -155,13 +154,7 @@ class DhatuBaseSections {
     final niggahita = b['niggahita_agama'] != null && '${b['niggahita_agama']}' != '0';
 
     // ฐานหลายรูปจากปัจจัยเดียวกันรวมบรรทัดเดียว (คม + อ = คม / คจฺฉ)
-    // หมวดที่ลงปัจจัยได้หลายตัว (จุราทิคณะ เณ ณย) แสดงเฉพาะฐานที่ตรงกับปัจจัยของคำนี้
-    // (อาโรเปตฺวา ลง เณ → ไม่แสดง อาโรปย ของ ณย) · ไม่ตรงสักตัว = แสดงทุกฐานเหมือนเดิม
-    final own = wordPaccaya.map((p) => p.replaceAll(' ', '')).toSet();
-    var bases = _maps(b['bases']);
-    final matched =
-        bases.where((x) => own.contains(_s(x['paccaya']).replaceAll(' ', ''))).toList();
-    if (matched.isNotEmpty) bases = matched;
+    final bases = _maps(b['bases']);
     final eqs = <String, List<String>>{};
     for (final x in bases) {
       final p = _s(x['paccaya']).isEmpty ? '?' : _s(x['paccaya']);

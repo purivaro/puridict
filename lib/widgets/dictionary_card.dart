@@ -85,7 +85,11 @@ class _DictionaryCardState extends State<DictionaryCard> {
     final root = _rootPart(entry);
     if (root == null || _dhatuState == 'loading' || _dhatuState == 'done') return;
     setState(() => _dhatuState = 'loading');
-    DhatuBaseService.fetch(root: root, prefixes: _wordPrefixes(entry), word: entry.headword)
+    DhatuBaseService.fetch(
+            root: root,
+            prefixes: _wordPrefixes(entry),
+            word: entry.headword,
+            paccaya: _wordPaccaya(entry))
         .then((r) {
       if (!mounted || widget.entry.id != entry.id) return;
       setState(() {
@@ -685,7 +689,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
           child: DhatuBaseSections.baseBody(context, _dhatu!.base!, fs, isDark, (w) {
             service.setSearchQuery(w);
             service.performSearch();
-          }, wordPaccaya: _wordPaccaya(entry)),
+          }),
         ));
         out.add(const SizedBox(height: 12));
       }
