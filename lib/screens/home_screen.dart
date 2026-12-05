@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:puridict/models/dictionary_entry.dart';
 import 'package:puridict/screens/info_screen.dart';
 import 'package:puridict/services/dictionary_service.dart';
 import 'package:puridict/theme/app_theme.dart';
@@ -400,7 +401,19 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  /// หัวคำ → จำนวนข้อความหมาย (homonym_index ที่ต่างกัน) ในผลค้น — ใช้ติดเลข ๑ ๒ … ที่การ์ด
+  static Map<String, int> _homonymTotals(List<DictionaryEntry> entries) {
+    final sets = <String, Set<int>>{};
+    for (final e in entries) {
+      if (e.homonymIndex != null) {
+        sets.putIfAbsent(e.headword, () => <int>{}).add(e.homonymIndex!);
+      }
+    }
+    return sets.map((k, v) => MapEntry(k, v.length));
+  }
+
   Widget _buildResultsSection(BuildContext context, DictionaryService service) {
+    final homonymTotals = _homonymTotals(service.filteredEntries);
     // เล่มมังคลัตถทีปนีมีรูปผลลัพธ์ของตัวเอง (คู่บาลี-คำแปล) ไม่ใช่ entries
     if (service.book == 'mungkala') {
       return _buildMungkalaSection(context, service);
@@ -534,6 +547,7 @@ class HomeScreen extends StatelessWidget {
                       isTopResult:
                           service.filteredEntries.indexOf(entry) == 0,
                       fontSize: service.fontSize,
+                      homonymTotal: homonymTotals[entry.headword] ?? 0,
                     )),
               ],
             ),
