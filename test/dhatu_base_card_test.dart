@@ -52,7 +52,26 @@ Future<_FakeService> _pump(WidgetTester tester, DictionaryEntry e, {bool dark = 
   return svc;
 }
 
+/// ปัจจัยของคำตามที่การ์ดส่งไป (ชิ้น role = ปัจจัย + etymology.paccaya)
+List<String> _pac(String w) {
+  final e = _entry(w).etymology;
+  return [
+    for (final c in e?.components ?? const <EtymologyComponent>[])
+      if (c.role == 'ปัจจัย' && (c.part ?? '').isNotEmpty) c.part!,
+    ...?e?.paccaya,
+  ];
+}
+
 void main() {
+  test('ส่งปัจจัยของคำ (คำแรก) ให้เซิร์ฟเวอร์เลือกฐาน', () {
+    expect(DhatuBaseService.cleanPaccaya(['เณ', 'ตฺวา', 'เณ ปัจจัยในกัตตุวาจก', ' ', 'ตฺวา ปัจจัย']),
+        ['เณ', 'ตฺวา']);
+    final u = DhatuBaseService.uriFor('รุป', ['อา'], 'อาโรเปตฺวา', ['เณ ปัจจัยในกัตตุวาจก', 'ตฺวา']);
+    expect(u.host, 'thunder.purivaro.com');
+    expect(u.queryParameters['paccaya'], 'เณ,ตฺวา');
+    expect(u.queryParameters['prefixes'], 'อา');
+  });
+
   setUpAll(() async {
     final loader = FontLoader('Sarabun')
       ..addFont(rootBundle.load('assets/fonts/Sarabun-Regular.ttf'))
@@ -61,7 +80,7 @@ void main() {
   });
 
   testWidgets('คจฺฉติ: วิธีทำตัว + ฐานกิริยา · กดนามกิตก์แล้วค้นคำนั้น', (tester) async {
-    DhatuBaseService.debugSeed('คม', const [], 'คจฺฉติ', _dhatu('คจฺฉติ'));
+    DhatuBaseService.debugSeed('คม', const [], 'คจฺฉติ', _dhatu('คจฺฉติ'), paccaya: _pac('คจฺฉติ'));
     final svc = await _pump(tester, _entry('คจฺฉติ'));
     expect(find.text('วิธีทำตัว ตามขั้นตอน'), findsOneWidget);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsOneWidget);
@@ -74,7 +93,8 @@ void main() {
   });
 
   testWidgets('อาโรเปตฺวา: มีฐานกิริยา ไม่มีขั้นตอน (หนังสือไม่มี)', (tester) async {
-    DhatuBaseService.debugSeed('รุป', const ['อา'], 'อาโรเปตฺวา', _dhatu('อาโรเปตฺวา'));
+    DhatuBaseService.debugSeed('รุป', const ['อา'], 'อาโรเปตฺวา', _dhatu('อาโรเปตฺวา'),
+        paccaya: const ['เณ', 'ตฺวา']);
     await _pump(tester, _entry('อาโรเปตฺวา'), dark: true);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsOneWidget);
     expect(find.text('วิธีทำตัว ตามขั้นตอน'), findsNothing);
@@ -88,7 +108,8 @@ void main() {
   testWidgets('ไม่มีเน็ต: บอกและแตะลองใหม่ได้', (tester) async {
     final j = jsonDecode(File('test/fixtures/entry_อาโรเปตฺวา.json').readAsStringSync()) as Map<String, dynamic>;
     j['headword'] = 'อาโรเปตฺวา-offline';
-    DhatuBaseService.debugSeedError('รุป', const ['อา'], 'อาโรเปตฺวา-offline');
+    DhatuBaseService.debugSeedError('รุป', const ['อา'], 'อาโรเปตฺวา-offline',
+        paccaya: const ['เณ', 'ตฺวา']);
     await _pump(tester, DictionaryEntry.fromJson(j));
     expect(find.textContaining('ต้องต่ออินเทอร์เน็ต'), findsOneWidget);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsNothing);
