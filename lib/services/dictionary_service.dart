@@ -627,7 +627,7 @@ class DictionaryService extends ChangeNotifier {
       if (db != null) {
         try {
           final rows = await db.rawQuery(
-            'SELECT data_json FROM entries WHERE headword = ? LIMIT 1',
+            'SELECT data_json FROM entries WHERE headword = ? $_entryOrder LIMIT 1',
             [word],
           );
           if (rows.isNotEmpty) {
@@ -848,6 +848,11 @@ class DictionaryService extends ChangeNotifier {
     return out.length > 60 ? out.sublist(0, 60) : out;
   }
 
+  /// ลำดับคำที่หัวคำเดียวกัน — แบบเดียวกับเว็บ (search_v2.php): ฉบับ v14 ก่อน · ความหมายข้อ ๑ ๒ … · เล่ม
+  /// ไม่ใส่ ORDER BY แล้ว SQLite คืนตามลำดับแถว ซึ่งบางคำข้อ ๒ มาก่อนข้อ ๑ (กณฺห · กตปาปกมฺม …)
+  static const _entryOrder =
+      "ORDER BY substr(id, 1, 4) <> 'v14-', COALESCE(homonym_index, 0), volumes";
+
   Future<List<DictionaryEntry>> _searchPaliToThai(
       Database db, String query) async {
     // ถอดวิภัตติ/ปัจจัย/สนธิที่พบบ่อย → candidate stems
@@ -856,7 +861,7 @@ class DictionaryService extends ChangeNotifier {
 
     // 1) exact match — ค้น original ก่อนเพื่อให้ขึ้นเป็น top result
     final exactOrig = await db.rawQuery(
-      'SELECT data_json FROM entries WHERE headword = ? LIMIT 50',
+      'SELECT data_json FROM entries WHERE headword = ? $_entryOrder LIMIT 50',
       [query],
     );
 
@@ -867,7 +872,7 @@ class DictionaryService extends ChangeNotifier {
     if (stems.isNotEmpty) {
       final placeholders = List.filled(stems.length, '?').join(',');
       exactStems = await db.rawQuery(
-        'SELECT data_json FROM entries WHERE headword IN ($placeholders) LIMIT 30',
+        'SELECT data_json FROM entries WHERE headword IN ($placeholders) $_entryOrder LIMIT 30',
         stems,
       );
     }
