@@ -324,34 +324,41 @@ class _DictionaryCardState extends State<DictionaryCard> {
       .map((d) => '๐๑๒๓๔๕๖๗๘๙'[int.parse(d)])
       .join();
 
-  /// วงกลมเลขข้อความหมาย (เลขไทย) ท้ายหัวคำ — แบบเดียวกับเว็บ
+  /// กรอบวงกลมเลขข้อความหมาย (เลขไทย) ท้ายหัวคำ — แบบเดียวกับเว็บ (เส้นบาง ไม่ทึบ)
   Widget _homonymBadge(BuildContext context, bool isDark, double fs) {
-    final bg = isDark ? const Color(0xFFBAC3FF) : Theme.of(context).primaryColor;
-    final fg = isDark ? const Color(0xFF00105C) : Colors.white;
+    final c = isDark ? const Color(0xFFBAC3FF) : Theme.of(context).primaryColor;
+    final size = fs * 22;
     return Tooltip(
       message: 'ความหมายที่ ${_thaiNum(widget.entry.homonymIndex!)} '
           'จาก ${_thaiNum(widget.homonymTotal)} ความหมาย',
       child: Container(
-        constraints: BoxConstraints(minWidth: fs * 22),
-        height: fs * 22,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
+        constraints: BoxConstraints(minWidth: size),
+        height: size,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: bg,
+          border: Border.all(color: c, width: 1.5),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(
-          _thaiNum(widget.entry.homonymIndex!),
-          style: TextStyle(
-            color: fg,
-            fontSize: fs * 13,
-            fontWeight: FontWeight.bold,
-            height: 1,
+        // เลขไทยนั่งต่ำกว่ากึ่งกลางกล่องข้อความ — ยกขึ้นให้ลำตัวเลขอยู่กลางวง
+        child: Transform.translate(
+          offset: Offset(0, -size * _homonymNudge),
+          child: Text(
+            _thaiNum(widget.entry.homonymIndex!),
+            style: TextStyle(
+              color: c,
+              fontSize: fs * 13,
+              fontWeight: FontWeight.bold,
+              height: 1,
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// สัดส่วนที่ยกเลขขึ้น (ต่อความสูงวง) — วัดจากภาพจริงใน test/homonym_badge_test.dart
+  static const double _homonymNudge = 0.125;
 
   List<Widget> _headerChips(BuildContext context, DictionaryEntry entry) {
     final chips = <Widget>[];
