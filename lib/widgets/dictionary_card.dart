@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:puridict/models/dictionary_entry.dart';
+import 'package:puridict/services/dhatu_base_service.dart';
 import 'package:puridict/services/dictionary_service.dart';
+import 'package:puridict/widgets/dhatu_base_sections.dart';
 
 class DictionaryCard extends StatefulWidget {
   final DictionaryEntry entry;
@@ -39,6 +41,67 @@ class _RoleStyle {
 
 class _DictionaryCardState extends State<DictionaryCard> {
   bool _showDetails = false;
+
+  /// ฐานกิริยา + วิธีทำตัว (โหลดจากเว็บเมื่อเปิดรายละเอียดครั้งแรก) — idle | loading | done | error
+  DhatuBaseResult? _dhatu;
+  String _dhatuState = 'idle';
+
+  @override
+  void didUpdateWidget(covariant DictionaryCard old) {
+    super.didUpdateWidget(old);
+    // การ์ดในรายการไม่มี key — ผลค้นใหม่ใช้ state เดิมได้ จึงต้องล้างของคำเก่า
+    if (old.entry.id != widget.entry.id || old.entry.headword != widget.entry.headword) {
+      _dhatu = null;
+      _dhatuState = 'idle';
+      if (_showDetails) _loadDhatuBase();
+    }
+  }
+
+  /// ธาตุของคำ: etymology.verb_root หรือชิ้นที่ role = ธาตุ (แบบเดียวกับเว็บ)
+  static String? _rootPart(DictionaryEntry e) {
+    final vr = e.etymology?.verbRoot;
+    if (vr != null && vr.trim().isNotEmpty) return vr.trim();
+    for (final c in e.etymology?.components ?? const <EtymologyComponent>[]) {
+      if (c.role == 'ธาตุ' && (c.part ?? '').trim().isNotEmpty) return c.part!.trim();
+    }
+    return null;
+  }
+
+  static List<String> _wordPrefixes(DictionaryEntry e) => (e.etymology?.components ??
+          const <EtymologyComponent>[])
+      .where((c) => c.role == 'บทหน้า' && (c.part ?? '').isNotEmpty)
+      .map((c) => c.part!)
+      .toList();
+
+  /// ปัจจัยของคำ: ชิ้นที่ role = ปัจจัย + etymology.paccaya
+  static List<String> _wordPaccaya(DictionaryEntry e) => [
+        for (final c in e.etymology?.components ?? const <EtymologyComponent>[])
+          if (c.role == 'ปัจจัย' && (c.part ?? '').isNotEmpty) c.part!,
+        ...?e.etymology?.paccaya,
+      ];
+
+  void _loadDhatuBase() {
+    final entry = widget.entry;
+    final root = _rootPart(entry);
+    if (root == null || _dhatuState == 'loading' || _dhatuState == 'done') return;
+    setState(() => _dhatuState = 'loading');
+    DhatuBaseService.fetch(root: root, prefixes: _wordPrefixes(entry), word: entry.headword)
+        .then((r) {
+      if (!mounted || widget.entry.id != entry.id) return;
+      setState(() {
+        _dhatu = r;
+        _dhatuState = 'done';
+      });
+    }).catchError((_) {
+      if (!mounted || widget.entry.id != entry.id) return;
+      setState(() => _dhatuState = 'error');
+    });
+  }
+
+  void _toggleDetails() {
+    setState(() => _showDetails = !_showDetails);
+    if (_showDetails) _loadDhatuBase();
+  }
 
   static final Map<String, _RoleStyle> _roleStyles = {
     'ธาตุ': _RoleStyle(
@@ -411,7 +474,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => setState(() => _showDetails = !_showDetails),
+        onTap: _toggleDetails,
         child: Container(
           width: 32,
           height: 32,
@@ -465,6 +528,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
   bool _hasAnyDetail(DictionaryEntry e) {
     return e.source.volumes != null ||
         _hasEtymologyBlocks(e) ||
+        _rootPart(e) != null ||
         e.vigraha != null ||
         e.grammar?.compoundType != null ||
         e.grammar?.saadhana != null ||
@@ -494,6 +558,8 @@ class _DictionaryCardState extends State<DictionaryCard> {
       ));
       out.add(const SizedBox(height: 12));
     }
+
+    out.addAll(_dhatuBaseSections(context, entry, fs, isDark));
 
     if (entry.vigraha != null ||
         entry.grammar?.compoundType != null ||
@@ -559,6 +625,74 @@ class _DictionaryCardState extends State<DictionaryCard> {
     return out;
   }
 
+  /// วิธีทำตัว ตามขั้นตอน + ฐานกิริยา · หมวดธาตุ — ต้องต่อเน็ต (ข้อมูลอยู่บนเว็บ)
+  List<Widget> _dhatuBaseSections(
+      BuildContext context, DictionaryEntry entry, double fs, bool isDark) {
+    if (_rootPart(entry) == null) return const [];
+    final out = <Widget>[];
+    final note = TextStyle(
+        fontSize: fs * 12.5, color: Theme.of(context).textTheme.bodySmall?.color);
+    if (_dhatuState == 'loading') {
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 12, left: 4),
+        child: Row(children: [
+          const SizedBox(
+              width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 8),
+          Text('กำลังโหลดฐานกิริยา…', style: note),
+        ]),
+      ));
+    } else if (_dhatuState == 'error') {
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setState(() => _dhatuState = 'idle');
+            _loadDhatuBase();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Row(children: [
+              Icon(Icons.wifi_off_rounded, size: 15, color: note.color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('ฐานกิริยาและวิธีทำตัวต้องต่ออินเทอร์เน็ต · แตะเพื่อลองใหม่',
+                    style: note),
+              ),
+            ]),
+          ),
+        ),
+      ));
+    } else if (_dhatuState == 'done' && _dhatu != null) {
+      final service = Provider.of<DictionaryService>(context, listen: false);
+      if (_dhatu!.steps != null) {
+        out.add(_section(
+          context,
+          icon: Icons.directions_walk_rounded,
+          title: 'วิธีทำตัว ตามขั้นตอน',
+          accent: DhatuBaseSections.stepsAccent,
+          child: DhatuBaseSections.stepsBody(context, _dhatu!.steps!, fs, isDark),
+        ));
+        out.add(const SizedBox(height: 12));
+      }
+      if (_dhatu!.base != null) {
+        out.add(_section(
+          context,
+          icon: Icons.layers_outlined,
+          title: 'ฐานกิริยา · หมวดธาตุ',
+          accent: DhatuBaseSections.baseAccent,
+          child: DhatuBaseSections.baseBody(context, _dhatu!.base!, fs, isDark, (w) {
+            service.setSearchQuery(w);
+            service.performSearch();
+          }, wordPaccaya: _wordPaccaya(entry)),
+        ));
+        out.add(const SizedBox(height: 12));
+      }
+    }
+    return out;
+  }
+
   Widget _section(
     BuildContext context, {
     required IconData icon,
@@ -568,6 +702,8 @@ class _DictionaryCardState extends State<DictionaryCard> {
     required Widget child,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // โหมดมืด: สีหัวข้อเดิม (คราม/ม่วง/เขียวเข้ม) จมพื้น — ผสมขาวให้อ่านออก
+    final titleColor = isDark ? Color.lerp(accent, Colors.white, 0.55)! : accent;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -584,7 +720,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: accent),
+              Icon(icon, size: 14, color: titleColor),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(title,
@@ -592,7 +728,7 @@ class _DictionaryCardState extends State<DictionaryCard> {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
-                        color: accent)),
+                        color: titleColor)),
               ),
               if (trailing != null) trailing,
             ],
