@@ -61,10 +61,14 @@ class DictionaryEntry {
           : null,
       declensionSample: j['declension_sample'] as String?,
       examples: (j['examples'] is List)
-          ? (j['examples'] as List)
-              .whereType<Map>()
-              .map((e) => Example.fromJson(Map<String, dynamic>.from(e)))
-              .toList()
+          ? [
+              for (final e in j['examples'] as List)
+                if (e is Map)
+                  Example.fromJson(Map<String, dynamic>.from(e))
+                // บางรายการหนังสือให้ตัวอย่างเป็นข้อความล้วน (ไม่มีวิภัตติ/คำแปล)
+                else if (e is String && e.trim().isNotEmpty)
+                  Example(form: e, plain: true),
+            ]
           : const [],
       seeAlso: _stringList(j['see_also']),
       note: j['note'] as String?,
@@ -249,20 +253,28 @@ class Example {
   final String? caseName;
   final String? form;
   final String? glossTh;
+  /// คำที่ใช้คู่ในตัวอย่าง (เช่น มาณโว)
+  final String? context;
+  /// ตัวอย่างที่หนังสือให้เป็นข้อความล้วน — toJson คืนเป็นข้อความตามเดิม
+  final bool plain;
 
-  const Example({this.caseName, this.form, this.glossTh});
+  const Example({this.caseName, this.form, this.glossTh, this.context, this.plain = false});
 
   factory Example.fromJson(Map<String, dynamic> j) => Example(
         caseName: j['case'] as String?,
         form: j['form'] as String?,
         glossTh: j['gloss_th'] as String?,
+        context: j['context'] as String?,
       );
 
-  Map<String, dynamic> toJson() => {
-        if (caseName != null) 'case': caseName,
-        if (form != null) 'form': form,
-        if (glossTh != null) 'gloss_th': glossTh,
-      };
+  Object toJson() => plain
+      ? (form ?? '')
+      : {
+          if (caseName != null) 'case': caseName,
+          if (form != null) 'form': form,
+          if (glossTh != null) 'gloss_th': glossTh,
+          if (context != null) 'context': context,
+        };
 }
 
 class SourceInfo {

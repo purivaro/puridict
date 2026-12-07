@@ -82,7 +82,7 @@ void main() {
   testWidgets('คจฺฉติ: วิธีทำตัว + ฐานกิริยา · กดนามกิตก์แล้วค้นคำนั้น', (tester) async {
     DhatuBaseService.debugSeed('คม', const [], 'คจฺฉติ', _dhatu('คจฺฉติ'), paccaya: _pac('คจฺฉติ'));
     final svc = await _pump(tester, _entry('คจฺฉติ'));
-    expect(find.text('วิธีทำตัว ตามขั้นตอน'), findsOneWidget);
+    expect(find.text('ทำตัวกิริยาศัพท์ ตามขั้นตอน (ตาราง)'), findsOneWidget);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsOneWidget);
     expect(find.text('แปลงที่สุดธาตุ'), findsOneWidget);
     expect(find.byKey(const Key('report-open')), findsOneWidget);   // ปุ่มแจ้งคำผิดท้ายรายละเอียด
@@ -98,7 +98,7 @@ void main() {
         paccaya: const ['เณ', 'ตฺวา']);
     await _pump(tester, _entry('อาโรเปตฺวา'), dark: true);
     expect(find.text('ฐานกิริยา · หมวดธาตุ'), findsOneWidget);
-    expect(find.text('วิธีทำตัว ตามขั้นตอน'), findsNothing);
+    expect(find.text('ทำตัวกิริยาศัพท์ ตามขั้นตอน (ตาราง)'), findsNothing);
     // ลง เณ → แสดงเฉพาะฐาน อาโรเป ไม่แสดง อาโรปย ของ ณย
     expect(find.textContaining('อาโรเป', findRichText: true), findsWidgets);
     expect(find.textContaining('อาโรปย', findRichText: true), findsNothing);

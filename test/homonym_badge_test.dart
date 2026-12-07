@@ -47,7 +47,8 @@ void main() {
     ]));
     expect(find.text('๑'), findsOneWidget);
     expect(find.text('๒'), findsOneWidget);
-    expect(find.text('ความหมาย · ข้อ ๑ จาก ๒ ความหมาย'), findsOneWidget);
+    expect(find.text('ข้อ ๑ จาก ๒ ความหมาย'), findsOneWidget);
+    expect(find.text('ข้อ ๒ จาก ๒ ความหมาย'), findsOneWidget);
     if (Platform.environment['HN_GOLDEN'] != null) {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile(Platform.environment['HN_GOLDEN']!));
     }
@@ -58,6 +59,7 @@ void main() {
       DictionaryCard(entry: _e(1, 'ยกขึ้นแล้ว'), fontSize: 1.0, homonymTotal: 1),
     ]));
     expect(find.text('๑'), findsNothing);
-    expect(find.text('ความหมาย'), findsOneWidget);
+    expect(find.textContaining('จาก'), findsNothing); // ความหมายเดียว ไม่บอกจำนวนข้อ
+    expect(find.text('ยกขึ้นแล้ว'), findsOneWidget);
   });
 }
