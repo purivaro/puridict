@@ -288,17 +288,20 @@ class _DictionaryCardState extends State<DictionaryCard> {
         constraints: BoxConstraints(minWidth: size),
         height: size,
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           border: Border.all(color: c.p, width: 1.5),
           borderRadius: BorderRadius.circular(999),
         ),
-        // เลขไทยนั่งต่ำกว่ากึ่งกลางกล่องข้อความ — ยกขึ้นให้ลำตัวเลขอยู่กลางวง
-        child: Transform.translate(
-          offset: Offset(0, -size * _homonymNudge),
-          child: Text(
-            _thaiNum(widget.entry.homonymIndex!),
-            style: TextStyle(color: c.p, fontSize: fs * 13, fontWeight: FontWeight.bold, height: 1),
+        // ห้ามใช้ Container.alignment — ใน Wrap มันขยายเต็มความกว้างการ์ด (เจอบน simulator)
+        child: Center(
+          widthFactor: 1,
+          // เลขไทยนั่งต่ำกว่ากึ่งกลางกล่องข้อความ — ยกขึ้นให้ลำตัวเลขอยู่กลางวง
+          child: Transform.translate(
+            offset: Offset(0, -size * _homonymNudge),
+            child: Text(
+              _thaiNum(widget.entry.homonymIndex!),
+              style: TextStyle(color: c.p, fontSize: fs * 13, fontWeight: FontWeight.bold, height: 1),
+            ),
           ),
         ),
       ),

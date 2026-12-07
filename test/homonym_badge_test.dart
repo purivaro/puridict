@@ -49,6 +49,10 @@ void main() {
     expect(find.text('๒'), findsOneWidget);
     expect(find.text('ข้อ ๑ จาก ๒ ความหมาย'), findsOneWidget);
     expect(find.text('ข้อ ๒ จาก ๒ ความหมาย'), findsOneWidget);
+    // วงเลขต้องเล็กพอดีเลข อยู่ท้ายหัวคำ — ไม่ขยายเต็มความกว้างการ์ด
+    for (final el in find.ancestor(of: find.text('๑'), matching: find.byType(Tooltip)).evaluate()) {
+      expect((el.renderObject as RenderBox).size.width, lessThan(40));
+    }
     if (Platform.environment['HN_GOLDEN'] != null) {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile(Platform.environment['HN_GOLDEN']!));
     }
