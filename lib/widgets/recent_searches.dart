@@ -1,99 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:puridict/services/dictionary_service.dart';
+import 'package:puridict/widgets/dictionary_card.dart' show CardPalette;
 
+/// แผงค้นล่าสุด — เปิดจากปุ่มนาฬิกาบนแถบหัวตอนดูผลค้น (หน้าแรกมีแผงนี้อยู่แล้ว)
 class RecentSearches extends StatelessWidget {
   const RecentSearches({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final service = Provider.of<DictionaryService>(context);
-    
-    if (service.recentSearches.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    final c = CardPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: isDark ? Theme.of(context).cardColor : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.pBorder),
       ),
-      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.history,
-                    size: 16,
-                    color: Theme.of(context).textTheme.bodySmall?.color,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'การค้นหาล่าสุด',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: () => service.clearRecentSearches(),
-                child: Text(
-                  'ล้างประวัติ',
-                  style: TextStyle(
-                    color: Theme.of(context).primaryColor,
-                    fontSize: 12,
-                  ),
+              Icon(Icons.history_rounded, size: 17, color: c.faint),
+              const SizedBox(width: 7),
+              Expanded(
+                  child: Text('ค้นล่าสุด',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.head))),
+              if (service.recentSearches.isNotEmpty)
+                TextButton(
+                  onPressed: service.clearRecentSearches,
+                  child: Text('ล้าง', style: TextStyle(color: c.p, fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
+              IconButton(
+                tooltip: 'ปิด',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close_rounded, size: 20, color: c.faint),
+                onPressed: service.toggleRecentSearches,
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: service.recentSearches.take(8).map((search) {
-              return InkWell(
-                onTap: () {
-                  service.setSearchQuery(search);
-                  service.performSearch();
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Theme.of(context).dividerColor,
-                      width: 1,
+          const SizedBox(height: 4),
+          if (service.recentSearches.isEmpty)
+            Text('ยังไม่มีคำที่ค้น', style: TextStyle(color: c.faint))
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in service.recentSearches.take(12))
+                  Material(
+                    color: c.pTint,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () {
+                        service.setSearchQuery(s);
+                        service.toggleRecentSearches();
+                        service.performSearch();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                        child: Text(s,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.pali)),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    search,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
+              ],
+            ),
         ],
       ),
     );

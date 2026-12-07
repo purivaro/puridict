@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:puridict/widgets/dictionary_card.dart';
 
-/// ส่วน "วิธีทำตัว ตามขั้นตอน" และ "ฐานกิริยา · หมวดธาตุ" ของการ์ด — แบบเดียวกับหน้าเว็บ PuriDict
-/// (ResultCard.js ฝั่งเว็บ) ข้อมูลจาก DhatuBaseService
+/// ส่วน "ทำตัวกิริยาศัพท์ ตามขั้นตอน (ตาราง)" และ "ฐานกิริยา · หมวดธาตุ" ของการ์ด — ดีไซน์เดียวกับหน้าเว็บ /dict/
+/// ข้อมูลจาก DhatuBaseService (เว็บ api/dhatu_base.php)
 class DhatuBaseSections {
   DhatuBaseSections._();
-
-  static const stepsAccent = Color(0xFFC2410C);
-  static const baseAccent = Color(0xFF0F766E);
 
   static const _ganaHead = {
     'bhu': 'ภู', 'rudh': 'รุธ', 'div': 'ทิว', 'su': 'สุ',
@@ -24,20 +22,17 @@ class DhatuBaseSections {
       v is List ? v.map((e) => '$e').where((s) => s.isNotEmpty).toList() : const [];
   static String _s(dynamic v) => v == null ? '' : '$v';
 
-  static TextStyle _note(BuildContext context, double fs) => TextStyle(
-        fontSize: fs * 12.5,
-        height: 1.5,
-        color: Theme.of(context).textTheme.bodySmall?.color,
-      );
+  static TextStyle _faint(CardPalette c, double fs) => TextStyle(fontSize: fs * 14.5, height: 1.6, color: c.faint);
+  static TextStyle _src(CardPalette c, double fs) => TextStyle(fontSize: fs * 12.8, height: 1.5, color: c.faint);
+  static TextStyle _paliLine(CardPalette c, double fs) =>
+      TextStyle(fontSize: fs * 16.8, height: 1.6, color: c.pali, fontWeight: FontWeight.w600);
 
-  // ─── วิธีทำตัว ตามขั้นตอน ───────────────────────────────────
+  // ─── ทำตัวกิริยาศัพท์ ตามขั้นตอน (ตาราง) ─────────────────────
 
-  static Widget stepsBody(
-      BuildContext context, Map<String, dynamic> v, double fs, bool isDark) {
-    final changedColor = isDark ? const Color(0xFFFDBA74) : stepsAccent;
-    final ruleColor = isDark ? const Color(0xFF5EEAD4) : baseAccent;
+  static Widget stepsBody(BuildContext context, Map<String, dynamic> v, double fs, CardPalette c) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final changed = dark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
     final roles = _strings(v['roles']);
-    final border = Theme.of(context).dividerColor.withOpacity(0.5);
 
     // แต่ละแถว: ชิ้นส่วนลงคอลัมน์ตามบทบาท (ช่องเดียวมีได้หลายชิ้น)
     final rows = _maps(v['steps']).map((s) {
@@ -51,54 +46,53 @@ class DhatuBaseSections {
     }).toList();
 
     Widget cell(Widget child) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: child,
         );
 
     final table = Table(
       defaultColumnWidth: const IntrinsicColumnWidth(),
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      border: TableBorder.all(color: border, width: 0.8),
+      border: TableBorder.all(color: c.line, width: 1),
       children: [
         TableRow(
-          decoration: BoxDecoration(color: stepsAccent.withOpacity(isDark ? 0.18 : 0.08)),
+          decoration: BoxDecoration(color: c.line2),
           children: [
             for (final r in [...roles, 'กฎ'])
               cell(Text(r,
-                  style: TextStyle(
-                      fontSize: fs * 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFFFDBA74) : stepsAccent))),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: fs * 12.5, fontWeight: FontWeight.w700, color: c.muted))),
           ],
         ),
         for (final row in rows)
           TableRow(children: [
-            for (final c in row.key)
-              cell(RichText(
-                text: TextSpan(
-                  style: TextStyle(
-                    fontFamily: 'Sarabun',
-                    fontSize: fs * 16,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
+            for (final cl in row.key)
+              cell(Text.rich(
+                TextSpan(
+                  style: TextStyle(fontSize: fs * 15.2, fontWeight: FontWeight.w700, color: c.pali),
                   children: [
-                    for (var i = 0; i < c.length; i++) ...[
+                    for (var i = 0; i < cl.length; i++) ...[
                       TextSpan(
-                        text: _s(c[i]['text']),
+                        text: _s(cl[i]['text']),
                         style: TextStyle(
-                          color: c[i]['changed'] == true ? changedColor : null,
-                          fontWeight: c[i]['changed'] == true ? FontWeight.w700 : null,
-                          decoration: c[i]['struck'] == true ? TextDecoration.lineThrough : null,
+                          color: cl[i]['changed'] == true
+                              ? changed
+                              : cl[i]['struck'] == true
+                                  ? c.faint
+                                  : null,
+                          fontWeight: cl[i]['changed'] == true ? FontWeight.w800 : null,
+                          decoration: cl[i]['struck'] == true ? TextDecoration.lineThrough : null,
                         ),
                       ),
-                      if (i < c.length - 1) const TextSpan(text: ' '),
+                      if (i < cl.length - 1) const TextSpan(text: ' '),
                     ],
                   ],
                 ),
+                textAlign: TextAlign.center,
               )),
             cell(ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 90, maxWidth: 200),
-              child: Text(row.value, style: TextStyle(fontSize: fs * 12.5, color: ruleColor)),
+              child: Text(row.value, style: TextStyle(fontSize: fs * 13.4, color: c.muted, height: 1.45)),
             )),
           ]),
       ],
@@ -109,35 +103,27 @@ class DhatuBaseSections {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(TextSpan(children: [
-          TextSpan(text: '(${_s(v['formula'])}) ', style: TextStyle(fontSize: fs * 15)),
-          if (_s(v['gloss']).isNotEmpty)
-            TextSpan(text: 'แปลว่า ${_s(v['gloss'])}', style: _note(context, fs)),
+        Text.rich(TextSpan(style: _paliLine(c, fs), children: [
+          TextSpan(text: '(${_s(v['formula'])}) '),
+          if (_s(v['gloss']).isNotEmpty) TextSpan(text: 'แปลว่า ${_s(v['gloss'])}', style: _faint(c, fs)),
         ])),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: table),
         if (result != null) ...[
-          const SizedBox(height: 8),
-          Text.rich(TextSpan(style: TextStyle(fontSize: fs * 15), children: [
+          const SizedBox(height: 6),
+          Text.rich(TextSpan(style: _paliLine(c, fs), children: [
             const TextSpan(text: '→ '),
-            TextSpan(
-                text: _strings(result['forms']).join(' '),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (_s(result['gloss']).isNotEmpty) TextSpan(text: ' ${_s(result['gloss'])}'),
-            if (vacaka.isNotEmpty) TextSpan(text: '  · $vacaka', style: _note(context, fs)),
+            TextSpan(text: _strings(result['forms']).join(' '), style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (_s(result['gloss']).isNotEmpty || vacaka.isNotEmpty)
+              TextSpan(
+                  text: ' ${_s(result['gloss'])}${vacaka.isNotEmpty ? ' · $vacaka' : ''}', style: _faint(c, fs)),
           ])),
         ],
-        if (_s(v['explain']).isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(_s(v['explain']), style: TextStyle(fontSize: fs * 13.5, height: 1.55)),
-        ],
-        if (_s(v['book_issue']).isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text('หมายเหตุ: ${_s(v['book_issue'])}', style: _note(context, fs)),
-        ],
-        const SizedBox(height: 8),
-        Text('ตัวหนาสีส้ม = ส่วนที่เปลี่ยน · ขีดฆ่า = ถูกลบ · ที่มา: ทำตัวกิริยาศัพท์ ตามขั้นตอน (PaliDict)',
-            style: _note(context, fs).copyWith(fontSize: fs * 11)),
+        if (_s(v['explain']).isNotEmpty)
+          Text(_s(v['explain']), style: TextStyle(fontSize: fs * 15, height: 1.6, color: c.ink)),
+        if (_s(v['book_issue']).isNotEmpty) Text('หมายเหตุ: ${_s(v['book_issue'])}', style: _src(c, fs)),
+        const SizedBox(height: 4),
+        Text('สีส้ม = ส่วนที่เปลี่ยน · ขีดฆ่า = ถูกลบ · ที่มา: ทำตัวกิริยาศัพท์ ตามขั้นตอน (PaliDict)', style: _src(c, fs)),
       ],
     );
   }
@@ -145,20 +131,18 @@ class DhatuBaseSections {
   // ─── ฐานกิริยา · หมวดธาตุ ───────────────────────────────────
 
   /// ฐานที่ได้มาเซิร์ฟเวอร์เลือกให้ตรงกับปัจจัยของคำแล้ว (DhatuBaseService ส่ง paccaya ไป)
-  static Widget baseBody(BuildContext context, Map<String, dynamic> b, double fs,
-      bool isDark, void Function(String word) onSearch) {
-    final eqColor = isDark ? const Color(0xFF5EEAD4) : baseAccent;
-    final pacColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+  static Widget baseBody(BuildContext context, Map<String, dynamic> b, double fs, CardPalette c,
+      void Function(String word) onSearch) {
     final head = _ganaHead[_s(b['gana'])] ?? '';
     final prefixes = _strings(b['prefixes']);
     final niggahita = b['niggahita_agama'] != null && '${b['niggahita_agama']}' != '0';
 
     // ฐานหลายรูปจากปัจจัยเดียวกันรวมบรรทัดเดียว (คม + อ = คม / คจฺฉ)
-    final bases = _maps(b['bases']);
     final eqs = <String, List<String>>{};
-    for (final x in bases) {
+    for (final x in _maps(b['bases'])) {
       final p = _s(x['paccaya']).isEmpty ? '?' : _s(x['paccaya']);
-      eqs.putIfAbsent(p, () => []).add(_s(x['base']));
+      final l = eqs.putIfAbsent(p, () => []);
+      if (l.length < 9) l.add(_s(x['base']));
     }
     // รูปสำเร็จตามป้าย ป้ายละไม่เกิน 4 รูป
     final forms = <String, List<String>>{};
@@ -176,109 +160,92 @@ class DhatuBaseSections {
       if (n['taddhita'] == true) taddhita.add(p);
     }
 
-    Widget listTitle(String t) => Padding(
+    Widget h4(String t) => Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 4),
-          child: Text(t,
-              style: _note(context, fs).copyWith(fontWeight: FontWeight.w700)),
+          child: Text(t, style: TextStyle(fontSize: fs * 12.8, fontWeight: FontWeight.w700, color: c.faint)),
+        );
+    Widget label(String t) => ConstrainedBox(
+          constraints: BoxConstraints(minWidth: fs * 34),
+          child: Text(t, style: TextStyle(fontSize: fs * 14, color: c.muted)),
         );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 8,
+          spacing: 10,
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF134E4A) : const Color(0xFFCCFBF1),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                    color: isDark ? baseAccent : const Color(0xFF99F6E4)),
-              ),
-              child: Text(
-                '${head.isNotEmpty ? 'หมวด $head · ' : ''}${_s(b['gana_th'])}',
-                style: TextStyle(
-                    fontSize: fs * 13,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? const Color(0xFF99F6E4) : const Color(0xFF115E59)),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: c.tealT, borderRadius: BorderRadius.circular(6)),
+              child: Text('${head.isNotEmpty ? 'หมวด $head · ' : ''}${_s(b['gana_th'])}',
+                  style: TextStyle(fontSize: fs * 12, fontWeight: FontWeight.w600, color: c.teal, height: 1.6)),
             ),
             if (_s(b['gana_paccaya']).isNotEmpty)
-              Text('ปัจจัยประจำหมวด ${_s(b['gana_paccaya'])}', style: _note(context, fs)),
+              Text.rich(TextSpan(style: _faint(c, fs), children: [
+                const TextSpan(text: 'ปัจจัยประจำหมวด '),
+                TextSpan(text: _s(b['gana_paccaya']), style: TextStyle(fontWeight: FontWeight.w700, color: c.pali)),
+              ])),
           ],
         ),
         const SizedBox(height: 8),
         for (final e in eqs.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text.rich(TextSpan(style: TextStyle(fontSize: fs * 16), children: [
-              TextSpan(text: [...prefixes, _s(b['citation'])].join(' + ')),
-              if (niggahita) const TextSpan(text: ' + ํ'),
-              const TextSpan(text: ' + '),
-              TextSpan(text: e.key, style: TextStyle(color: pacColor, fontWeight: FontWeight.w700)),
-              const TextSpan(text: ' = '),
-              TextSpan(
-                  text: e.value.join(' / '),
-                  style: TextStyle(color: eqColor, fontWeight: FontWeight.w700)),
-            ])),
-          ),
-        if (_s(b['meaning_th']).isNotEmpty)
-          Text('ความหมายตามหนังสือ: ${_s(b['meaning_th'])}', style: _note(context, fs)),
+          Text.rich(TextSpan(style: _paliLine(c, fs), children: [
+            TextSpan(text: [...prefixes, _s(b['citation'])].join(' + ')),
+            if (niggahita) const TextSpan(text: ' + ํ'),
+            TextSpan(text: ' + ${e.key} = '),
+            TextSpan(text: e.value.join(' / '), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ])),
+        if (_s(b['meaning_th']).isNotEmpty) Text('ความหมายตามหนังสือ: ${_s(b['meaning_th'])}', style: _faint(c, fs)),
         if (b['prefix_match'] == false)
-          Text('แสดงรูปธาตุเปล่า — ยังไม่พบรายการที่มีบทหน้าตรงกับคำนี้',
-              style: _note(context, fs)),
+          Text('แสดงรูปธาตุเปล่า — ยังไม่พบรายการที่มีบทหน้าตรงกับคำนี้', style: _faint(c, fs)),
         if (_strings(b['other_ganas']).isNotEmpty)
-          Text('ธาตุนี้ลง${_strings(b['other_ganas']).join(' ')}ได้ด้วย',
-              style: _note(context, fs)),
+          Text('ธาตุนี้ลง${_strings(b['other_ganas']).join(' ')}ได้ด้วย', style: _faint(c, fs)),
         if (forms.isNotEmpty) ...[
-          listTitle('รูปสำเร็จ'),
-          Wrap(
-            spacing: 14,
-            runSpacing: 4,
-            children: [
-              for (final g in forms.entries)
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: '${g.key}. ', style: _note(context, fs).copyWith(fontWeight: FontWeight.w700)),
-                  TextSpan(text: g.value.join(' '), style: TextStyle(fontSize: fs * 15)),
-                ])),
-            ],
-          ),
+          h4('รูปสำเร็จ'),
+          for (final g in forms.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                label('${g.key}.'),
+                Text(g.value.join(' '),
+                    style: TextStyle(fontSize: fs * 16, fontWeight: FontWeight.w700, color: c.pali, height: 1.5)),
+              ]),
+            ),
         ],
         if (nama.isNotEmpty) ...[
-          listTitle('นามกิตก์จากธาตุนี้'),
+          h4('นามกิตก์จากธาตุนี้'),
           for (final g in nama.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Wrap(
-                spacing: 6,
+                spacing: 8,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('${g.key}${taddhita.contains(g.key) ? ' (ตัทธิต)' : ''}',
-                      style: _note(context, fs).copyWith(fontWeight: FontWeight.w700)),
+                  label('${g.key}${taddhita.contains(g.key) ? ' (ตัทธิต)' : ''}'),
                   for (final w in g.value)
                     InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(999),
                       onTap: () => onSearch(w),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: eqColor.withOpacity(0.5)),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: c.line),
                         ),
-                        child: Text(w, style: TextStyle(fontSize: fs * 14.5, color: eqColor)),
+                        child: Text(w,
+                            style: TextStyle(fontSize: fs * 15.2, fontWeight: FontWeight.w600, color: c.pali)),
                       ),
                     ),
                 ],
               ),
             ),
         ],
-        const SizedBox(height: 6),
-        Text('ที่มา: ฐานกิริยา PaliDict',
-            style: _note(context, fs).copyWith(fontSize: fs * 11)),
+        const SizedBox(height: 4),
+        Text('ที่มา: ฐานกิริยา PaliDict', style: _src(c, fs)),
       ],
     );
   }

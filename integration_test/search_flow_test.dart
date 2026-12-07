@@ -41,7 +41,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField).first, word);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('ค้นหา').first);
+    await tester.tap(find.byKey(const Key('search-go')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
@@ -87,7 +87,7 @@ void main() {
     app.main();
     await waitReady(tester);
 
-    await tester.tap(find.text('มังคลัตถ'));
+    await tester.tap(find.byKey(const Key('book-mungkala')));
     await tester.pump(const Duration(milliseconds: 400));
 
     await search(tester, 'มงฺคลํ');

@@ -47,7 +47,12 @@ void main() {
     ]));
     expect(find.text('๑'), findsOneWidget);
     expect(find.text('๒'), findsOneWidget);
-    expect(find.text('ความหมาย · ข้อ ๑ จาก ๒ ความหมาย'), findsOneWidget);
+    expect(find.text('ข้อ ๑ จาก ๒ ความหมาย'), findsOneWidget);
+    expect(find.text('ข้อ ๒ จาก ๒ ความหมาย'), findsOneWidget);
+    // วงเลขต้องเล็กพอดีเลข อยู่ท้ายหัวคำ — ไม่ขยายเต็มความกว้างการ์ด
+    for (final el in find.ancestor(of: find.text('๑'), matching: find.byType(Tooltip)).evaluate()) {
+      expect((el.renderObject as RenderBox).size.width, lessThan(40));
+    }
     if (Platform.environment['HN_GOLDEN'] != null) {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile(Platform.environment['HN_GOLDEN']!));
     }
@@ -58,6 +63,7 @@ void main() {
       DictionaryCard(entry: _e(1, 'ยกขึ้นแล้ว'), fontSize: 1.0, homonymTotal: 1),
     ]));
     expect(find.text('๑'), findsNothing);
-    expect(find.text('ความหมาย'), findsOneWidget);
+    expect(find.textContaining('จาก'), findsNothing); // ความหมายเดียว ไม่บอกจำนวนข้อ
+    expect(find.text('ยกขึ้นแล้ว'), findsOneWidget);
   });
 }
