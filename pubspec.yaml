@@ -66,6 +66,8 @@ flutter:
     # mungkala = คลังศัพท์มังคลัตถทีปนี — คนละหนังสือ จึงคนละไฟล์ ไม่รวมกับ combined
     - assets/data/forms.sqlite.gz
     - assets/data/mungkala.sqlite.gz
+    # โลโก้บนแถบหัว (ย่อจาก app_icon.png 1024px)
+    - assets/icon/app_icon_small.png
   fonts:
     - family: Sarabun
       fonts:

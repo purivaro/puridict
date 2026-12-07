@@ -27,7 +27,7 @@ void main() {
   Future<void> search(WidgetTester tester, String word) async {
     await tester.enterText(find.byType(TextField).first, word);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('ค้นหา').first);
+    await tester.tap(find.byKey(const Key('search-go')));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
@@ -42,7 +42,7 @@ void main() {
     await tester.pump();
     await binding.takeScreenshot('app-inflected-racha');
 
-    await tester.tap(find.text('มังคลัตถ'));
+    await tester.tap(find.byKey(const Key('book-mungkala')));
     // changeBook จะค้นซ้ำด้วยคำเดิมทันที ต้องรอให้จบก่อน ไม่งั้นพิมพ์คำใหม่แล้วถูกทับ
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 250));

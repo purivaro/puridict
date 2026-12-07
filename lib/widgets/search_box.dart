@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:puridict/services/dictionary_service.dart';
-import 'package:puridict/theme/app_theme.dart';
 
+/// ช่องค้นสีขาวที่วางบนแถบหัว — พิมพ์แล้วกดปุ่มค้นวงกลมท้ายช่อง หรือปุ่มค้นหาบนแป้นพิมพ์
+/// (ทิศทางบาลี/ไทย และเล่ม อยู่นอกช่องนี้ — ช่องจะได้กว้างพอพิมพ์บนจอเล็ก)
 class SearchBox extends StatefulWidget {
   const SearchBox({Key? key}) : super(key: key);
 
@@ -19,235 +20,121 @@ class _SearchBoxState extends State<SearchBox> {
     super.initState();
     final service = Provider.of<DictionaryService>(context, listen: false);
     _controller = TextEditingController(text: service.searchQuery);
+    _focusNode.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _focusNode.dispose(); 
+    _focusNode.dispose();
     super.dispose();
   }
-  
+
   void _clearAndFocus() {
-    // ล้างค่าใน controller
     _controller.clear();
-    // เรียกใช้ clearSearch ของ service
     Provider.of<DictionaryService>(context, listen: false).clearSearch();
-    // แยก setState ออกมาชัดเจน
     setState(() {});
-    // ดีเลย์เล็กน้อยก่อนให้ focus
     Future.delayed(const Duration(milliseconds: 50), () {
-      if (mounted) {
-        _focusNode.requestFocus();
-      }
+      if (mounted) _focusNode.requestFocus();
     });
+  }
+
+  void _submit(DictionaryService service) {
+    FocusScope.of(context).unfocus();
+    service.performSearch();
   }
 
   @override
   Widget build(BuildContext context) {
     final service = Provider.of<DictionaryService>(context);
-    
-    // อัพเดท controller เมื่อ service.searchQuery เปลี่ยนแปลงจากภายนอก
-    // แต่รักษาตำแหน่ง cursor ไว้
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // คำค้นเปลี่ยนจากที่อื่น (แตะคำแนะนำ · ประวัติ · คำที่บันทึก) → ใส่ลงช่อง โดยคงตำแหน่งเคอร์เซอร์
     if (_controller.text != service.searchQuery && !_controller.text.contains(service.searchQuery)) {
-      final currentPosition = _controller.selection.base.offset;
+      final pos = _controller.selection.base.offset;
       _controller.text = service.searchQuery;
-      // ตั้งค่า cursor ไว้ที่ตำแหน่งเดิมหรือปลายสุดถ้าเกินความยาวข้อความ
-      if (currentPosition > _controller.text.length) {
-        _controller.selection = TextSelection.fromPosition(
-          TextPosition(offset: _controller.text.length)
-        );
-      } else if (currentPosition >= 0) {
-        _controller.selection = TextSelection.fromPosition(
-          TextPosition(offset: currentPosition)
-        );
-      }
+      final at = (pos < 0 || pos > _controller.text.length) ? _controller.text.length : pos;
+      _controller.selection = TextSelection.fromPosition(TextPosition(offset: at));
     }
 
-    return Container(
-      // margin: const EdgeInsets.only(bottom: 16),
-      margin:  const EdgeInsets.only(
-        bottom: 6,
-        left: 16,
-        right: 16,
-      ),
+    final focused = _focusNode.hasFocus;
+    final fieldBg = isDark ? const Color(0xFF0F172A) : Colors.white;
+    final ink = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF111827);
+    final faint = isDark ? const Color(0xFF94A3B8) : const Color(0xFF6B7280);
+    final canSearch = service.searchQuery.trim().isNotEmpty;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      height: 54,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: fieldBg,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(
+            color: focused ? const Color(0xFFA5B4FC) : Colors.white.withOpacity(isDark ? 0.10 : 0.0), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
       ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Theme.of(context).dividerColor,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          focusNode: _focusNode,
-                          textDirection: TextDirection.ltr,
-                          textAlign: TextAlign.left,
-                          keyboardType: TextInputType.text,
-                          onChanged: (value) {
-                            // เก็บตำแหน่ง cursor ปัจจุบัน
-                            final cursorPos = _controller.selection.base.offset;
-                            // อัพเดทค่าใน service
-                            service.setSearchQuery(value);
-                            // คงตำแหน่ง cursor ไว้
-                            _controller.selection = TextSelection.fromPosition(
-                              TextPosition(offset: cursorPos)
-                            );
-                          },
-                          onSubmitted: (_) {
-                            // ปิดแป้นพิมพ์
-                            FocusScope.of(context).unfocus();
-                            service.performSearch();
-                          },
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: service.dictionaryType == 'paliThai'
-                                ? '🔍 ค้นหาจากบาลี...'
-                                : '🔍 ค้นหาจากไทย...',
-                            hintStyle: TextStyle(
-                              color: Theme.of(context).textTheme.bodySmall?.color,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (service.searchQuery.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: _clearAndFocus, // เรียกใช้เมธอดใหม่
-                          color: Theme.of(context).textTheme.bodySmall?.color,
-                        ),
-                    ],
+          const SizedBox(width: 14),
+          Icon(Icons.search_rounded, color: faint, size: 22),
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.left,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.search,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (value) {
+                final cursorPos = _controller.selection.base.offset;
+                service.setSearchQuery(value);
+                _controller.selection = TextSelection.fromPosition(TextPosition(offset: cursorPos));
+              },
+              onSubmitted: (_) => _submit(service),
+              style: TextStyle(fontSize: 18, color: ink, fontWeight: FontWeight.w600),
+              cursorColor: const Color(0xFF4F46E5),
+              decoration: InputDecoration(
+                isCollapsed: true,
+                hintText: service.dictionaryType == 'paliThai' ? 'พิมพ์ศัพท์บาลี เช่น ธมฺม' : 'พิมพ์คำไทย เช่น บ้าน',
+                hintStyle: TextStyle(color: faint, fontSize: 16, fontWeight: FontWeight.w400),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.fromLTRB(10, 14, 4, 14),
+              ),
+            ),
+          ),
+          if (service.searchQuery.isNotEmpty)
+            IconButton(
+              tooltip: 'ล้างคำค้น',
+              icon: Icon(Icons.close_rounded, color: faint, size: 20),
+              onPressed: _clearAndFocus,
+              visualDensity: VisualDensity.compact,
+            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Tooltip(
+              message: 'ค้นหา',
+              child: Material(
+                color: canSearch ? const Color(0xFF4F46E5) : (isDark ? const Color(0xFF334155) : const Color(0xFFE0E7FF)),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const Key('search-go'),
+                  customBorder: const CircleBorder(),
+                  onTap: canSearch ? () => _submit(service) : null,
+                  child: SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: Icon(Icons.arrow_forward_rounded,
+                        size: 22,
+                        color: canSearch ? Colors.white : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF818CF8))),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              _GradientSearchButton(
-                enabled: service.searchQuery.isNotEmpty,
-                onPressed: () {
-                  FocusScope.of(context).unfocus();
-                  service.performSearch();
-                },
-              ),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 }
-
-class _GradientSearchButton extends StatelessWidget {
-  final bool enabled;
-  final VoidCallback onPressed;
-  const _GradientSearchButton({required this.enabled, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // โทนเดียวกับ header — vibrant royal blue
-    final activeColors = isDark
-        ? const [Color(0xFF1E3A8A), Color(0xFF2851B8)]
-        : const [
-            Color(0xFF1E3A8A),
-            Color(0xFF2851B8),
-            Color(0xFF3B6FE0),
-          ];
-    // disabled: pastel royal — ยังเป็นน้ำเงินสดใส แค่ lighter
-    final disabledColors = isDark
-        ? const [Color(0xFF3A5499), Color(0xFF4E6BB8)]
-        : const [
-            Color(0xFF7B98D8),
-            Color(0xFF94B0E8),
-            Color(0xFFB0C5EF),
-          ];
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-      height: 48,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: const Alignment(-1.0, -0.4),
-          end: const Alignment(1.0, 1.0),
-          colors: enabled ? activeColors : disabledColors,
-        ),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: const Color(0xFF1E3A8A).withOpacity(0.4),
-                  blurRadius: 14,
-                  spreadRadius: -2,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: const Alignment(0, -0.2),
-            colors: [
-              Colors.white.withOpacity(0.14),
-              Colors.white.withOpacity(0.0),
-            ],
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
-            borderRadius: BorderRadius.circular(12),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Center(
-                child: Text(
-                  'ค้นหา',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-  }
-}
-

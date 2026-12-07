@@ -24,9 +24,9 @@ class InflectedBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: accent, width: 4)),
+        color: isDark ? Theme.of(context).cardColor : const Color(0xFFEEF2FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? const Color(0x73818CF8) : const Color(0xFFC7D2FE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

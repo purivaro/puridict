@@ -32,7 +32,7 @@ void main() {
   Future<void> search(WidgetTester tester, String word) async {
     await tester.enterText(find.byType(TextField).first, word);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('ค้นหา').first);
+    await tester.tap(find.byKey(const Key('search-go')));
     await pumpFor(tester, 4000);
   }
 
